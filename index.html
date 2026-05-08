@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+    <div class="app">
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="avatar">🤖</div>
+                <h2>AI Assistant</h2>
+            </div>
+
+            <button class="new-chat-btn">
+                <svg viewBox="0 0 24 24">
+                    <path d="M12 5v14M5 12h14" />
+                </svg>
+                New Chat
+            </button>
+
+            <div class="sidebar-section-title">Recent Chats</div>
+
+            <div class="chat-list">
+                <div class="chat-item active">Today's conversation</div>
+                <div class="chat-item">Getting started</div>
+                <div class="chat-item">General questions</div>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-section-title">Settings</div>
+                <div class="chat-item">⚙️ Preferences</div>
+                <div class="chat-item">🌙 Dark Mode</div>
+                <div class="chat-item">❓ Help</div>
+            </div>
+        </div>
+
+        <!-- Overlay for mobile -->
+        <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+        <!-- Main Chat -->
+        <div class="main">
+            <div class="chat-header">
+                <button class="hamburger" onclick="toggleSidebar()">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M3 12h18M3 6h18M3 18h18" />
+                    </svg>
+                </button>
+                <div class="header-info">
+                    <h2>AI Assistant</h2>
+                    <p>Always online</p>
+                </div>
+            </div>
+
+            <div class="chat-box" id="chat-box"></div>
+
+            <div class="chat-input">
+                <button class="media-btn" onclick="document.getElementById('file-input').click()">
+                    <svg viewBox="0 0 24 24">
+                        <path
+                            d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48" />
+                    </svg>
+                </button>
+                <input type="file" id="file-input" style="display:none" accept="image/*,.pdf,.doc,.docx">
+                <input type="text" id="user-input" placeholder="Type a message...">
+                <button class="send-btn" onclick="sendMessage()">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 19V5M5 12l7-7 7 7" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById("sidebar");
+            const overlay = document.getElementById("overlay");
+            sidebar.classList.toggle("open");
+            overlay.classList.toggle("show");
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById("user-input");
+            const userInput = input.value.trim();
+            if (!userInput) return;
+            input.value = "";
+
+            const chatBox = document.getElementById("chat-box");
+
+            const userMsg = document.createElement("div");
+            userMsg.className = "message user";
+            userMsg.textContent = userInput;
+            chatBox.appendChild(userMsg);
+
+            const typingMsg = document.createElement("div");
+            typingMsg.className = "message bot typing";
+            typingMsg.id = "typing";
+            typingMsg.textContent = "typing...";
+            chatBox.appendChild(typingMsg);
+
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            const response = await fetch("/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ text: userInput })
+            });
+
+            const typing = document.getElementById("typing");
+            if (response.ok) {
+                const data = await response.json();
+                typing.classList.remove("typing");
+                typing.innerHTML = marked.parse(data.reply);
+            } else {
+                typing.classList.remove("typing");
+                typing.textContent = "Something went wrong, please try again.";
+            }
+            typing.removeAttribute("id");
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        document.getElementById("user-input").addEventListener("keypress", function (e) {
+            if (e.key === "Enter") sendMessage();
+        });
+    </script>
+</body>
+
+</html>
